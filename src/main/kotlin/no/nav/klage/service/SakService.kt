@@ -45,6 +45,7 @@ class SakService(
     }
 
     fun searchSaker(klankeSearchInput: KlankeSearchInput): List<SakFromKlanke> {
+        val sakstyper = klankeSearchInput.resolveSakstyper()
         val findAll = sakRepository.findAll()
         logger.debug("searchSaker.input: {}", klankeSearchInput)
         logger.debug("searchSaker: findAll: {}", findAll)
@@ -52,7 +53,7 @@ class SakService(
             .filter {
                 it.fnr == klankeSearchInput.fnr &&
                     it.status in listOf(SakStatus.ST, SakStatus.IP) &&
-                    it.sakstype == klankeSearchInput.sakstype
+                    it.sakstype in sakstyper
             }.sortedByDescending { it.vedtaksdatoAsString }
             .mapNotNull { sak ->
                 // Like the real Klanke, which leaves out saker it cannot map instead of failing the whole search
@@ -72,10 +73,11 @@ class SakService(
         sakId: String,
         handledInKabalInput: HandledInKabalInput,
     ) {
-        sakRepository.getReferenceById(sakId).apply {
+        val svardato = handledInKabalInput.resolveFristAsString()
+        findSakOrNotFound(sakId).apply {
             status = SakStatus.IP
             saksbehandlerIdent = "KABAL"
-            svardatoAsString = handledInKabalInput.fristAsString
+            svardatoAsString = svardato
         }
     }
 
@@ -83,7 +85,7 @@ class SakService(
         sakId: String,
         assignedInKabalInput: AssignedInKabalInput,
     ) {
-        sakRepository.getReferenceById(sakId).apply {
+        findSakOrNotFound(sakId).apply {
             status = SakStatus.UB
             saksbehandlerIdent = assignedInKabalInput.saksbehandlerIdent
             if (assignedInKabalInput.enhetsnummer != null) {
@@ -96,7 +98,7 @@ class SakService(
         sakId: String,
         sakFinishedInput: SakFinishedInput,
     ) {
-        sakRepository.getReferenceById(sakId).apply {
+        findSakOrNotFound(sakId).apply {
             status = SakStatus.FINISHED
             utfall = sakFinishedInput.utfall
             saksbehandlerIdent = sakFinishedInput.saksbehandlerIdent
@@ -107,7 +109,7 @@ class SakService(
         sakId: String,
         feilregistrertInKabalInput: FeilregistrertInKabalInput,
     ) {
-        sakRepository.getReferenceById(sakId).apply {
+        findSakOrNotFound(sakId).apply {
             status = SakStatus.ST
             saksbehandlerIdent = feilregistrertInKabalInput.saksbehandlerIdent
         }
@@ -119,13 +121,36 @@ class SakService(
     ): SakFromKlanke {
         val sak =
             sakRepository.findById(sakId).orElseThrow {
-                ResponseStatusException(HttpStatus.CONFLICT, "Sak $sakId ble ikke funnet")
+                ResponseStatusException(HttpStatus.NOT_FOUND, "Sak $sakId ble ikke funnet")
             }
         val vedtaksdato =
             sak.toVedtaksdatoOrNull()
                 ?: throw ResponseStatusException(HttpStatus.CONFLICT, "Sak $sakId mangler gyldig vedtaksdato (yyyyMMdd)")
         return sak.toSakFromKlanke(vedtaksdato = vedtaksdato)
     }
+
+    private fun findSakOrNotFound(sakId: String): Sak =
+        sakRepository.findById(sakId).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "Sak $sakId ble ikke funnet")
+        }
+
+    private fun KlankeSearchInput.resolveSakstyper(): List<Sakstype> =
+        when {
+            sakstype != null && sakstyper != null -> throw badRequest("Send enten sakstype eller sakstyper, ikke begge")
+            sakstyper != null -> sakstyper.distinct().ifEmpty { throw badRequest("sakstyper kan ikke være tom") }
+            sakstype != null -> listOf(sakstype)
+            else -> throw badRequest("sakstyper mangler")
+        }
+
+    private fun HandledInKabalInput.resolveFristAsString(): String =
+        when {
+            frist != null && fristAsString != null -> throw badRequest("Send enten frist eller fristAsString, ikke begge")
+            frist != null -> frist.format(DateTimeFormatter.BASIC_ISO_DATE)
+            fristAsString != null -> fristAsString
+            else -> throw badRequest("frist mangler")
+        }
+
+    private fun badRequest(reason: String) = ResponseStatusException(HttpStatus.BAD_REQUEST, reason)
 
     private fun Sak.toVedtaksdatoOrNull(): LocalDate? =
         try {

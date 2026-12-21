@@ -6,6 +6,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import no.nav.klage.domain.AssignedInKabalInput
 import no.nav.klage.domain.CreateSakInput
 import no.nav.klage.domain.GetSakAppAccessInput
 import no.nav.klage.domain.HandledInKabalInput
@@ -231,6 +232,32 @@ class SakServiceTest {
     }
 
     @Test
+    fun `searchSaker with sakstyper returns saker of all given sakstyper`() {
+        val klage = createSak(id = "klage", vedtaksdatoAsString = "20260101", sakstype = Sakstype.KLAGE)
+        val anke = createSak(id = "anke", vedtaksdatoAsString = "20260101", sakstype = Sakstype.ANKE)
+        val tilbakebetaling = createSak(id = "tilbakebetaling", vedtaksdatoAsString = "20260101", sakstype = Sakstype.KLAGE_TILBAKEBETALING)
+        every { sakRepository.findAll() } returns listOf(klage, anke, tilbakebetaling)
+
+        val result =
+            sakService.searchSaker(KlankeSearchInput(fnr = klage.fnr, sakstyper = listOf(Sakstype.KLAGE, Sakstype.ANKE)))
+
+        assertThat(result.map { it.sakId }).containsExactlyInAnyOrder("klage", "anke")
+    }
+
+    @Test
+    fun `searchSaker throws bad request without sakstype, with empty sakstyper or with both`() {
+        listOf(
+            KlankeSearchInput(fnr = "12345678910"),
+            KlankeSearchInput(fnr = "12345678910", sakstyper = emptyList()),
+            KlankeSearchInput(fnr = "12345678910", sakstype = Sakstype.ANKE, sakstyper = listOf(Sakstype.ANKE)),
+        ).forEach { input ->
+            val exception = assertThrows<ResponseStatusException> { sakService.searchSaker(input) }
+
+            assertThat(exception.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+        }
+    }
+
+    @Test
     fun `getSakAppAccess maps sak`() {
         every { sakRepository.findById("sak1") } returns Optional.of(createSak(id = "sak1", vedtaksdatoAsString = "20260101"))
 
@@ -241,7 +268,7 @@ class SakServiceTest {
     }
 
     @Test
-    fun `getSakAppAccess throws conflict when sak does not exist, like the real Klanke`() {
+    fun `getSakAppAccess throws not found when sak does not exist, like the real Klanke`() {
         every { sakRepository.findById("missing") } returns Optional.empty()
 
         val exception =
@@ -249,7 +276,7 @@ class SakServiceTest {
                 sakService.getSakAppAccess(sakId = "missing", input = GetSakAppAccessInput(saksbehandlerIdent = "Z123456"))
             }
 
-        assertThat(exception.statusCode).isEqualTo(HttpStatus.CONFLICT)
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
     }
 
     @Test
@@ -267,7 +294,7 @@ class SakServiceTest {
     @Test
     fun `setHandledInKabal stores frist as svardato`() {
         val sak = createSak(id = "sak1")
-        every { sakRepository.getReferenceById("sak1") } returns sak
+        every { sakRepository.findById("sak1") } returns Optional.of(sak)
 
         sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = HandledInKabalInput(fristAsString = "20260201"))
 
@@ -275,9 +302,48 @@ class SakServiceTest {
         assertThat(sak.status).isEqualTo(SakStatus.IP)
     }
 
+    @Test
+    fun `setHandledInKabal stores frist as LocalDate in the same format as fristAsString`() {
+        val sak = createSak(id = "sak1")
+        every { sakRepository.findById("sak1") } returns Optional.of(sak)
+
+        sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = HandledInKabalInput(frist = LocalDate.of(2026, 2, 1)))
+
+        assertThat(sak.svardatoAsString).isEqualTo("20260201")
+    }
+
+    @Test
+    fun `setHandledInKabal throws bad request without frist or with both frist and fristAsString`() {
+        listOf(
+            HandledInKabalInput(),
+            HandledInKabalInput(frist = LocalDate.of(2026, 2, 1), fristAsString = "20260201"),
+        ).forEach { input ->
+            val exception =
+                assertThrows<ResponseStatusException> { sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = input) }
+
+            assertThat(exception.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+        }
+    }
+
+    @Test
+    fun `updates throw not found when sak does not exist, like the real Klanke`() {
+        every { sakRepository.findById("missing") } returns Optional.empty()
+
+        val exception =
+            assertThrows<ResponseStatusException> {
+                sakService.setAssignedInKabal(
+                    sakId = "missing",
+                    assignedInKabalInput = AssignedInKabalInput(saksbehandlerIdent = "Z123456", enhetsnummer = null),
+                )
+            }
+
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+    }
+
     private fun createSak(
         id: String,
         vedtaksdatoAsString: String = "2026-01-01",
+        sakstype: Sakstype = Sakstype.KLAGE,
     ): Sak =
         Sak(
             id = id,
@@ -288,7 +354,7 @@ class SakServiceTest {
             vedtaksdatoAsString = vedtaksdatoAsString,
             svardatoAsString = "2026-01-15",
             fnr = "12345678910",
-            sakstype = Sakstype.KLAGE,
+            sakstype = sakstype,
             status = SakStatus.ST,
             saksbehandlerIdent = "Z123456",
             typeResultat = TypeResultat.RESULTAT,
