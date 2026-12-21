@@ -73,7 +73,7 @@ class SakService(
         sakId: String,
         handledInKabalInput: HandledInKabalInput,
     ) {
-        val svardato = handledInKabalInput.resolveFristAsString()
+        val svardato = handledInKabalInput.frist.format(DateTimeFormatter.BASIC_ISO_DATE)
         findSakOrNotFound(sakId).apply {
             status = SakStatus.IP
             saksbehandlerIdent = "KABAL"
@@ -135,20 +135,7 @@ class SakService(
         }
 
     private fun KlankeSearchInput.resolveSakstyper(): List<Sakstype> =
-        when {
-            sakstype != null && sakstyper != null -> throw badRequest("Send enten sakstype eller sakstyper, ikke begge")
-            sakstyper != null -> sakstyper.distinct().ifEmpty { throw badRequest("sakstyper kan ikke være tom") }
-            sakstype != null -> listOf(sakstype)
-            else -> throw badRequest("sakstyper mangler")
-        }
-
-    private fun HandledInKabalInput.resolveFristAsString(): String =
-        when {
-            frist != null && fristAsString != null -> throw badRequest("Send enten frist eller fristAsString, ikke begge")
-            frist != null -> frist.format(DateTimeFormatter.BASIC_ISO_DATE)
-            fristAsString != null -> fristAsString
-            else -> throw badRequest("frist mangler")
-        }
+        sakstyper.distinct().ifEmpty { throw badRequest("sakstyper kan ikke være tom") }
 
     private fun badRequest(reason: String) = ResponseStatusException(HttpStatus.BAD_REQUEST, reason)
 

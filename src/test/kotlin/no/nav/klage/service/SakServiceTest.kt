@@ -225,7 +225,7 @@ class SakServiceTest {
         val invalid = createSak(id = "invalid", vedtaksdatoAsString = "")
         every { sakRepository.findAll() } returns listOf(valid, invalid)
 
-        val result = sakService.searchSaker(KlankeSearchInput(fnr = valid.fnr, sakstype = valid.sakstype))
+        val result = sakService.searchSaker(KlankeSearchInput(fnr = valid.fnr, sakstyper = listOf(valid.sakstype)))
 
         assertThat(result.map { it.sakId }).containsExactly("valid")
         assertThat(result.single().vedtaksdato).isEqualTo(LocalDate.of(2026, 1, 1))
@@ -245,16 +245,13 @@ class SakServiceTest {
     }
 
     @Test
-    fun `searchSaker throws bad request without sakstype, with empty sakstyper or with both`() {
-        listOf(
-            KlankeSearchInput(fnr = "12345678910"),
-            KlankeSearchInput(fnr = "12345678910", sakstyper = emptyList()),
-            KlankeSearchInput(fnr = "12345678910", sakstype = Sakstype.ANKE, sakstyper = listOf(Sakstype.ANKE)),
-        ).forEach { input ->
-            val exception = assertThrows<ResponseStatusException> { sakService.searchSaker(input) }
+    fun `searchSaker throws bad request with empty sakstyper`() {
+        val exception =
+            assertThrows<ResponseStatusException> {
+                sakService.searchSaker(KlankeSearchInput(fnr = "12345678910", sakstyper = emptyList()))
+            }
 
-            assertThat(exception.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
-        }
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
     }
 
     @Test
@@ -296,33 +293,10 @@ class SakServiceTest {
         val sak = createSak(id = "sak1")
         every { sakRepository.findById("sak1") } returns Optional.of(sak)
 
-        sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = HandledInKabalInput(fristAsString = "20260201"))
-
-        assertThat(sak.svardatoAsString).isEqualTo("20260201")
-        assertThat(sak.status).isEqualTo(SakStatus.IP)
-    }
-
-    @Test
-    fun `setHandledInKabal stores frist as LocalDate in the same format as fristAsString`() {
-        val sak = createSak(id = "sak1")
-        every { sakRepository.findById("sak1") } returns Optional.of(sak)
-
         sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = HandledInKabalInput(frist = LocalDate.of(2026, 2, 1)))
 
         assertThat(sak.svardatoAsString).isEqualTo("20260201")
-    }
-
-    @Test
-    fun `setHandledInKabal throws bad request without frist or with both frist and fristAsString`() {
-        listOf(
-            HandledInKabalInput(),
-            HandledInKabalInput(frist = LocalDate.of(2026, 2, 1), fristAsString = "20260201"),
-        ).forEach { input ->
-            val exception =
-                assertThrows<ResponseStatusException> { sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = input) }
-
-            assertThat(exception.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
-        }
+        assertThat(sak.status).isEqualTo(SakStatus.IP)
     }
 
     @Test

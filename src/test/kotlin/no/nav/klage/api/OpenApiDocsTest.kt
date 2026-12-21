@@ -84,7 +84,6 @@ class OpenApiDocsTest(
             "POST /rest/saker/{sakId}/assignedinkabal",
             "POST /rest/saker/{sakId}/finished",
             "POST /rest/saker/{sakId}/feilregistrertinkabal",
-            "GET /rest/access",
         )
         assertThat(operationsByTag[OpenApiConfig.MOCK_DATA_TAG]).containsExactlyInAnyOrder(
             "GET /mock-data/saker",

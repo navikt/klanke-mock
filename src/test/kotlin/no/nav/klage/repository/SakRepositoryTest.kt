@@ -1,7 +1,6 @@
 package no.nav.klage.repository
 
 import no.nav.klage.db.TestPostgresqlContainer
-import no.nav.klage.domain.Access
 import no.nav.klage.domain.AssignedInKabalInput
 import no.nav.klage.domain.FeilregistrertInKabalInput
 import no.nav.klage.domain.HandledInKabalInput

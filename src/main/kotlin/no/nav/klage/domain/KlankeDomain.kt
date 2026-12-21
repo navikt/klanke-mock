@@ -3,12 +3,10 @@ package no.nav.klage.domain
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import java.time.LocalDate
 
-// Send either sakstyper or sakstype, like the real Klanke. sakstype is kept until all clients use sakstyper.
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class KlankeSearchInput(
     val fnr: String,
-    val sakstype: Sakstype? = null,
-    val sakstyper: List<Sakstype>? = null,
+    val sakstyper: List<Sakstype>,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -39,11 +37,10 @@ enum class Sakstype {
     SOEKNAD_GODKJENNING_Y_SKADE_SYKDOM,
 }
 
-// Send either frist or fristAsString (yyyyMMdd), like the real Klanke. Stored as svardato (yyyyMMdd).
+// Stored as svardato (yyyyMMdd)
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class HandledInKabalInput(
-    val frist: LocalDate? = null,
-    val fristAsString: String? = null,
+    val frist: LocalDate,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -110,10 +107,6 @@ enum class Mottaker {
     TRYGDEKONTOR,
     TRYGDERETTEN,
 }
-
-data class Access(
-    val access: Boolean,
-)
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class GetSakAppAccessInput(

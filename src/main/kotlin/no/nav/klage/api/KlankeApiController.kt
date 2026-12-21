@@ -2,7 +2,6 @@ package no.nav.klage.api
 
 import io.swagger.v3.oas.annotations.tags.Tag
 import no.nav.klage.config.OpenApiConfig
-import no.nav.klage.domain.Access
 import no.nav.klage.domain.AssignedInKabalInput
 import no.nav.klage.domain.FeilregistrertInKabalInput
 import no.nav.klage.domain.GetSakAppAccessInput
@@ -12,7 +11,6 @@ import no.nav.klage.domain.SakFinishedInput
 import no.nav.klage.domain.SakFromKlanke
 import no.nav.klage.getLogger
 import no.nav.klage.service.SakService
-import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -91,12 +89,5 @@ class KlankeApiController(
         logger.debug("getSak")
 
         return sakService.getSakAppAccess(sakId, input)
-    }
-
-    @GetMapping("/access")
-    fun checkAccess(): Access {
-        logger.debug("checkAccess")
-
-        return Access(access = true)
     }
 }
