@@ -5,6 +5,12 @@ inboundApplications:
   - application: klage-fss-proxy
     namespace: klage
     cluster: dev-fss
+  - application: kabal-api
+    namespace: klage
+    cluster: dev-gcp
+  - application: kabin-api
+    namespace: klage
+    cluster: dev-gcp
 springProfile: dev-gcp
 tenant: trygdeetaten.no
 db_tier: db-f1-micro

@@ -10,13 +10,13 @@ data class KlankeSearchInput(
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-data class KlankeSearchHit(
+data class SakFromKlanke(
     val sakId: String,
     val fagsakId: String,
     val tema: String,
     val utfall: Utfall,
     val enhetsnummer: String,
-    val vedtaksdatoAsString: String,
+    val vedtaksdato: LocalDate,
     val fnr: String,
     val sakstype: Sakstype,
     val typeResultat: TypeResultat,
@@ -39,8 +39,8 @@ enum class Sakstype {
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class HandledInKabalInput(
-    // aka frist
-    val svardatoAsString: String,
+    // yyyyMMdd, stored as svardato
+    val fristAsString: String,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -113,6 +113,6 @@ data class Access(
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-data class GetSakWithSaksbehandlerIdent(
+data class GetSakAppAccessInput(
     val saksbehandlerIdent: String,
 )

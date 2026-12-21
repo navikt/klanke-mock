@@ -4,9 +4,7 @@ import no.nav.klage.db.TestPostgresqlContainer
 import no.nav.klage.domain.Access
 import no.nav.klage.domain.AssignedInKabalInput
 import no.nav.klage.domain.FeilregistrertInKabalInput
-import no.nav.klage.domain.GetSakWithSaksbehandlerIdent
 import no.nav.klage.domain.HandledInKabalInput
-import no.nav.klage.domain.KlankeSearchHit
 import no.nav.klage.domain.KlankeSearchInput
 import no.nav.klage.domain.Mottaker
 import no.nav.klage.domain.Nivaa

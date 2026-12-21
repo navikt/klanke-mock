@@ -78,13 +78,13 @@ class OpenApiDocsTest(
 
         assertThat(operationsByTag.keys).containsExactlyInAnyOrder(OpenApiConfig.KLANKE_API_TAG, OpenApiConfig.MOCK_DATA_TAG)
         assertThat(operationsByTag[OpenApiConfig.KLANKE_API_TAG]).containsExactlyInAnyOrder(
-            "POST /api/saker.rest",
-            "POST /api/saker/{sakId}/handledinkabal.rest",
-            "POST /api/saker/{sakId}/assignedinkabal.rest",
-            "POST /api/saker/{sakId}/finished.rest",
-            "POST /api/saker/{sakId}/feilregistrert.rest",
-            "POST /api/saker/{sakId}/detailsappaccess.rest",
-            "GET /api/access.rest",
+            "POST /rest/saker",
+            "POST /rest/saker/{sakId}",
+            "POST /rest/saker/{sakId}/handledinkabal",
+            "POST /rest/saker/{sakId}/assignedinkabal",
+            "POST /rest/saker/{sakId}/finished",
+            "POST /rest/saker/{sakId}/feilregistrertinkabal",
+            "GET /rest/access",
         )
         assertThat(operationsByTag[OpenApiConfig.MOCK_DATA_TAG]).containsExactlyInAnyOrder(
             "GET /mock-data/saker",

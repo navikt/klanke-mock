@@ -1,18 +1,17 @@
 package no.nav.klage.service
 
-import no.nav.klage.domain.Access
 import no.nav.klage.domain.AssignedInKabalInput
 import no.nav.klage.domain.CreateSakInput
 import no.nav.klage.domain.FeilregistrertInKabalInput
-import no.nav.klage.domain.GetSakWithSaksbehandlerIdent
+import no.nav.klage.domain.GetSakAppAccessInput
 import no.nav.klage.domain.HandledInKabalInput
-import no.nav.klage.domain.KlankeSearchHit
 import no.nav.klage.domain.KlankeSearchInput
 import no.nav.klage.domain.Mottaker
 import no.nav.klage.domain.Nivaa
 import no.nav.klage.domain.Sak
 import no.nav.klage.domain.SakDefaults
 import no.nav.klage.domain.SakFinishedInput
+import no.nav.klage.domain.SakFromKlanke
 import no.nav.klage.domain.SakStatus
 import no.nav.klage.domain.Sakstype
 import no.nav.klage.domain.Status
@@ -26,6 +25,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.security.SecureRandom
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 @Service
 @Transactional
@@ -42,7 +44,7 @@ class SakService(
         private val secureRandom = SecureRandom()
     }
 
-    fun searchSaker(klankeSearchInput: KlankeSearchInput): List<KlankeSearchHit> {
+    fun searchSaker(klankeSearchInput: KlankeSearchInput): List<SakFromKlanke> {
         val findAll = sakRepository.findAll()
         logger.debug("searchSaker.input: {}", klankeSearchInput)
         logger.debug("searchSaker: findAll: {}", findAll)
@@ -52,19 +54,15 @@ class SakService(
                     it.status in listOf(SakStatus.ST, SakStatus.IP) &&
                     it.sakstype == klankeSearchInput.sakstype
             }.sortedByDescending { it.vedtaksdatoAsString }
-            .map {
-                KlankeSearchHit(
-                    sakId = it.id,
-                    fagsakId = it.fagsakId,
-                    tema = it.tema,
-                    utfall = it.utfall,
-                    enhetsnummer = it.enhetsnummer,
-                    vedtaksdatoAsString = it.vedtaksdatoAsString,
-                    fnr = it.fnr,
-                    sakstype = it.sakstype,
-                    typeResultat = it.typeResultat,
-                    nivaa = it.nivaa,
-                )
+            .mapNotNull { sak ->
+                // Like the real Klanke, which leaves out saker it cannot map instead of failing the whole search
+                val vedtaksdato = sak.toVedtaksdatoOrNull()
+                if (vedtaksdato == null) {
+                    logger.warn("Leaving out sak {} from search, invalid vedtaksdato", sak.id)
+                    null
+                } else {
+                    sak.toSakFromKlanke(vedtaksdato = vedtaksdato)
+                }
             }.also {
                 logger.debug("searchSaker: {}", it)
             }
@@ -77,7 +75,7 @@ class SakService(
         sakRepository.getReferenceById(sakId).apply {
             status = SakStatus.IP
             saksbehandlerIdent = "KABAL"
-            svardatoAsString = handledInKabalInput.svardatoAsString
+            svardatoAsString = handledInKabalInput.fristAsString
         }
     }
 
@@ -117,22 +115,38 @@ class SakService(
 
     fun getSakAppAccess(
         sakId: String,
-        input: GetSakWithSaksbehandlerIdent,
-    ): KlankeSearchHit =
-        sakRepository.findById(sakId).get().let {
-            KlankeSearchHit(
-                sakId = it.id,
-                fagsakId = it.fagsakId,
-                tema = it.tema,
-                utfall = it.utfall,
-                enhetsnummer = it.enhetsnummer,
-                vedtaksdatoAsString = it.vedtaksdatoAsString,
-                fnr = it.fnr,
-                sakstype = it.sakstype,
-                typeResultat = it.typeResultat,
-                nivaa = it.nivaa,
-            )
+        input: GetSakAppAccessInput,
+    ): SakFromKlanke {
+        val sak =
+            sakRepository.findById(sakId).orElseThrow {
+                ResponseStatusException(HttpStatus.CONFLICT, "Sak $sakId ble ikke funnet")
+            }
+        val vedtaksdato =
+            sak.toVedtaksdatoOrNull()
+                ?: throw ResponseStatusException(HttpStatus.CONFLICT, "Sak $sakId mangler gyldig vedtaksdato (yyyyMMdd)")
+        return sak.toSakFromKlanke(vedtaksdato = vedtaksdato)
+    }
+
+    private fun Sak.toVedtaksdatoOrNull(): LocalDate? =
+        try {
+            LocalDate.parse(vedtaksdatoAsString, DateTimeFormatter.BASIC_ISO_DATE)
+        } catch (_: DateTimeParseException) {
+            null
         }
+
+    private fun Sak.toSakFromKlanke(vedtaksdato: LocalDate): SakFromKlanke =
+        SakFromKlanke(
+            sakId = id,
+            fagsakId = fagsakId,
+            tema = tema,
+            utfall = utfall,
+            enhetsnummer = enhetsnummer,
+            vedtaksdato = vedtaksdato,
+            fnr = fnr,
+            sakstype = sakstype,
+            typeResultat = typeResultat,
+            nivaa = nivaa,
+        )
 
     fun getAllSaker(): List<Sak> = sakRepository.findAll().sortedBy { it.id }
 

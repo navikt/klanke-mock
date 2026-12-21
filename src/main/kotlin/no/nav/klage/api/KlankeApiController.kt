@@ -5,11 +5,11 @@ import no.nav.klage.config.OpenApiConfig
 import no.nav.klage.domain.Access
 import no.nav.klage.domain.AssignedInKabalInput
 import no.nav.klage.domain.FeilregistrertInKabalInput
-import no.nav.klage.domain.GetSakWithSaksbehandlerIdent
+import no.nav.klage.domain.GetSakAppAccessInput
 import no.nav.klage.domain.HandledInKabalInput
-import no.nav.klage.domain.KlankeSearchHit
 import no.nav.klage.domain.KlankeSearchInput
 import no.nav.klage.domain.SakFinishedInput
+import no.nav.klage.domain.SakFromKlanke
 import no.nav.klage.getLogger
 import no.nav.klage.service.SakService
 import org.springframework.web.bind.annotation.GetMapping
@@ -19,10 +19,10 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
-// Endpoints that mirror the real Klanke API.
+// Endpoints that mirror the REST API of the real Klanke app (klanke/controller), called directly by kabal-api and kabin-api.
 @Tag(name = OpenApiConfig.KLANKE_API_TAG)
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/rest")
 class KlankeApiController(
     private val sakService: SakService,
 ) {
@@ -31,10 +31,10 @@ class KlankeApiController(
         private val logger = getLogger(javaClass.enclosingClass)
     }
 
-    @PostMapping("/saker.rest")
+    @PostMapping("/saker")
     fun searchSaker(
         @RequestBody klankeSearchInput: KlankeSearchInput,
-    ): List<KlankeSearchHit> {
+    ): List<SakFromKlanke> {
         logger.debug("searchSaker")
 
         // sleep to simulate slow Infotrygd
@@ -43,7 +43,7 @@ class KlankeApiController(
         return sakService.searchSaker(klankeSearchInput)
     }
 
-    @PostMapping("/saker/{sakId}/handledinkabal.rest")
+    @PostMapping("/saker/{sakId}/handledinkabal")
     fun setHandledInKabal(
         @PathVariable("sakId") sakId: String,
         @RequestBody handledInKabalInput: HandledInKabalInput,
@@ -53,7 +53,7 @@ class KlankeApiController(
         sakService.setHandledInKabal(sakId, handledInKabalInput)
     }
 
-    @PostMapping("/saker/{sakId}/assignedinkabal.rest")
+    @PostMapping("/saker/{sakId}/assignedinkabal")
     fun setAssignedInKabal(
         @PathVariable("sakId") sakId: String,
         @RequestBody assignedInKabalInput: AssignedInKabalInput,
@@ -63,7 +63,7 @@ class KlankeApiController(
         sakService.setAssignedInKabal(sakId, assignedInKabalInput)
     }
 
-    @PostMapping("/saker/{sakId}/finished.rest")
+    @PostMapping("/saker/{sakId}/finished")
     fun setSakFinished(
         @PathVariable("sakId") sakId: String,
         @RequestBody sakFinishedInput: SakFinishedInput,
@@ -73,7 +73,7 @@ class KlankeApiController(
         sakService.setSakFinished(sakId, sakFinishedInput)
     }
 
-    @PostMapping("/saker/{sakId}/feilregistrert.rest")
+    @PostMapping("/saker/{sakId}/feilregistrertinkabal")
     fun setSakFeilregistrert(
         @PathVariable("sakId") sakId: String,
         @RequestBody feilregistrertInKabalInput: FeilregistrertInKabalInput,
@@ -83,19 +83,19 @@ class KlankeApiController(
         sakService.setSakFeilregistrert(sakId, feilregistrertInKabalInput)
     }
 
-    @PostMapping("/saker/{sakId}/detailsappaccess.rest")
-    fun setDetailsAppAccess(
+    @PostMapping("/saker/{sakId}")
+    fun getSak(
         @PathVariable("sakId") sakId: String,
-        @RequestBody input: GetSakWithSaksbehandlerIdent,
-    ): KlankeSearchHit {
-        logger.debug("setDetailsAppAccess")
+        @RequestBody input: GetSakAppAccessInput,
+    ): SakFromKlanke {
+        logger.debug("getSak")
 
         return sakService.getSakAppAccess(sakId, input)
     }
 
-    @GetMapping("/access.rest")
-    fun setAccess(): Access {
-        logger.debug("setAccess")
+    @GetMapping("/access")
+    fun checkAccess(): Access {
+        logger.debug("checkAccess")
 
         return Access(access = true)
     }

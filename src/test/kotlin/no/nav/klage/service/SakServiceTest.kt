@@ -7,6 +7,9 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import no.nav.klage.domain.CreateSakInput
+import no.nav.klage.domain.GetSakAppAccessInput
+import no.nav.klage.domain.HandledInKabalInput
+import no.nav.klage.domain.KlankeSearchInput
 import no.nav.klage.domain.Nivaa
 import no.nav.klage.domain.Sak
 import no.nav.klage.domain.SakDefaults
@@ -21,6 +24,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
+import java.time.LocalDate
+import java.util.Optional
 
 class SakServiceTest {
     private val sakRepository: SakRepository = mockk()
@@ -213,14 +218,74 @@ class SakServiceTest {
         verify(exactly = 0) { sakRepository.save(any()) }
     }
 
-    private fun createSak(id: String): Sak =
+    @Test
+    fun `searchSaker maps vedtaksdato to LocalDate and leaves out saker with invalid vedtaksdato`() {
+        val valid = createSak(id = "valid", vedtaksdatoAsString = "20260101")
+        val invalid = createSak(id = "invalid", vedtaksdatoAsString = "")
+        every { sakRepository.findAll() } returns listOf(valid, invalid)
+
+        val result = sakService.searchSaker(KlankeSearchInput(fnr = valid.fnr, sakstype = valid.sakstype))
+
+        assertThat(result.map { it.sakId }).containsExactly("valid")
+        assertThat(result.single().vedtaksdato).isEqualTo(LocalDate.of(2026, 1, 1))
+    }
+
+    @Test
+    fun `getSakAppAccess maps sak`() {
+        every { sakRepository.findById("sak1") } returns Optional.of(createSak(id = "sak1", vedtaksdatoAsString = "20260101"))
+
+        val result = sakService.getSakAppAccess(sakId = "sak1", input = GetSakAppAccessInput(saksbehandlerIdent = "Z123456"))
+
+        assertThat(result.sakId).isEqualTo("sak1")
+        assertThat(result.vedtaksdato).isEqualTo(LocalDate.of(2026, 1, 1))
+    }
+
+    @Test
+    fun `getSakAppAccess throws conflict when sak does not exist, like the real Klanke`() {
+        every { sakRepository.findById("missing") } returns Optional.empty()
+
+        val exception =
+            assertThrows<ResponseStatusException> {
+                sakService.getSakAppAccess(sakId = "missing", input = GetSakAppAccessInput(saksbehandlerIdent = "Z123456"))
+            }
+
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.CONFLICT)
+    }
+
+    @Test
+    fun `getSakAppAccess throws conflict when vedtaksdato is invalid`() {
+        every { sakRepository.findById("sak1") } returns Optional.of(createSak(id = "sak1", vedtaksdatoAsString = ""))
+
+        val exception =
+            assertThrows<ResponseStatusException> {
+                sakService.getSakAppAccess(sakId = "sak1", input = GetSakAppAccessInput(saksbehandlerIdent = "Z123456"))
+            }
+
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.CONFLICT)
+    }
+
+    @Test
+    fun `setHandledInKabal stores frist as svardato`() {
+        val sak = createSak(id = "sak1")
+        every { sakRepository.getReferenceById("sak1") } returns sak
+
+        sakService.setHandledInKabal(sakId = "sak1", handledInKabalInput = HandledInKabalInput(fristAsString = "20260201"))
+
+        assertThat(sak.svardatoAsString).isEqualTo("20260201")
+        assertThat(sak.status).isEqualTo(SakStatus.IP)
+    }
+
+    private fun createSak(
+        id: String,
+        vedtaksdatoAsString: String = "2026-01-01",
+    ): Sak =
         Sak(
             id = id,
             fagsakId = "fagsak1",
             tema = "AAP",
             utfall = Utfall.AVSLAG,
             enhetsnummer = "4219",
-            vedtaksdatoAsString = "2026-01-01",
+            vedtaksdatoAsString = vedtaksdatoAsString,
             svardatoAsString = "2026-01-15",
             fnr = "12345678910",
             sakstype = Sakstype.KLAGE,
