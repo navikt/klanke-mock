@@ -15,7 +15,7 @@ object KlankeContract {
         unresolved: JsonNode,
     ) {
         val node: JsonNode =
-            unresolved.path("\$ref").asString(null)?.let { spec.at(it.removePrefix("#")) } ?: unresolved
+            unresolved.path($$"$ref").asString(null)?.let { spec.at(it.removePrefix("#")) } ?: unresolved
 
         val isMissing: Boolean get() = node.isMissingNode
         val types: Set<String> = typeNames().filterNot { it == "null" }.toSet()
