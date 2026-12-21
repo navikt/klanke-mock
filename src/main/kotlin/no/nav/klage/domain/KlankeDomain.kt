@@ -67,12 +67,20 @@ data class SakFinishedInput(
 enum class Status {
     RETURNERT_TK,
     VIDERESENDT_TR,
+    UNDER_BEHANDLING,
+    IKKE_PAABEGYNT,
+    SENDT_TIL,
 }
 
 enum class Nivaa {
-    TK,
+    AN,
+    HTF,
     KA,
+    KI,
+    RTV,
+    SFK,
     TR,
+    TK,
 }
 
 enum class TypeResultat {
@@ -106,6 +114,7 @@ enum class Utfall {
 enum class Mottaker {
     TRYGDEKONTOR,
     TRYGDERETTEN,
+    HJELPEMIDDELSENTRALEN,
 }
 
 @JsonIgnoreProperties(ignoreUnknown = true)

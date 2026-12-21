@@ -1,0 +1,327 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "klanke",
+    "version" : "rest"
+  },
+  "paths" : {
+    "/rest/saker" : {
+      "post" : {
+        "operationId" : "searchSaker",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SearchSakerInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SakFromKlanke"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "search-saker-controller" ]
+      }
+    },
+    "/rest/saker/{sakId}" : {
+      "post" : {
+        "operationId" : "getSak",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sakId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GetSakAppAccessInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SakFromKlanke"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "get-sak-controller" ]
+      }
+    },
+    "/rest/saker/{sakId}/assignedinkabal" : {
+      "post" : {
+        "operationId" : "assignedInKabal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sakId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssignedInKabalInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "update-sak-controller" ]
+      }
+    },
+    "/rest/saker/{sakId}/feilregistrertinkabal" : {
+      "post" : {
+        "operationId" : "setSakFeilregistrert",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sakId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeilregistrertInKabalInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "update-sak-controller" ]
+      }
+    },
+    "/rest/saker/{sakId}/finished" : {
+      "post" : {
+        "operationId" : "setSakFinished",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sakId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SakFinishedInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "update-sak-controller" ]
+      }
+    },
+    "/rest/saker/{sakId}/handledinkabal" : {
+      "post" : {
+        "operationId" : "handledInKabal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sakId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandledInKabalInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "update-sak-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AssignedInKabalInput" : {
+        "type" : "object",
+        "properties" : {
+          "enhetsnummer" : {
+            "type" : [ "string", "null" ]
+          },
+          "saksbehandlerIdent" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "saksbehandlerIdent" ]
+      },
+      "FeilregistrertInKabalInput" : {
+        "type" : "object",
+        "properties" : {
+          "saksbehandlerIdent" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "saksbehandlerIdent" ]
+      },
+      "GetSakAppAccessInput" : {
+        "type" : "object",
+        "properties" : {
+          "saksbehandlerIdent" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "saksbehandlerIdent" ]
+      },
+      "HandledInKabalInput" : {
+        "type" : "object",
+        "properties" : {
+          "frist" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "frist" ]
+      },
+      "SakFinishedInput" : {
+        "type" : "object",
+        "properties" : {
+          "mottaker" : {
+            "type" : "string",
+            "enum" : [ "TRYGDEKONTOR", "TRYGDERETTEN", "HJELPEMIDDELSENTRALEN" ]
+          },
+          "nivaa" : {
+            "type" : "string",
+            "enum" : [ "AN", "HTF", "KA", "KI", "RTV", "SFK", "TR", "TK" ]
+          },
+          "saksbehandlerIdent" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RETURNERT_TK", "VIDERESENDT_TR", "UNDER_BEHANDLING", "IKKE_PAABEGYNT", "SENDT_TIL" ]
+          },
+          "typeResultat" : {
+            "type" : "string",
+            "enum" : [ "RESULTAT", "INNSTILLING_1", "INNSTILLING_2" ]
+          },
+          "utfall" : {
+            "type" : "string",
+            "enum" : [ "AVSLAG", "AVSLAG_GODKJENNING", "AVVIST_KLAGE", "ADVARSEL", "DELVIS_GODKJENNING", "DELVIS_INNVILGET", "DELVIS_TILBAKEBETALING", "GODKJENNING", "HENLAGT", "HENLAGT_BORTFALT", "INNVILGET", "IKKE_BEHANDLET", "IKKE_STRAFFBART", "IKKE_TILBAKEBETALING", "HJEMVIST_FOR_NY_BEHANDLING", "POLITIANMELDELSE", "TILBAKEBETALING", "TVANGSGEBYR_FASTHOLDES", "IKKE_BRUK" ]
+          }
+        },
+        "required" : [ "mottaker", "nivaa", "saksbehandlerIdent", "status", "typeResultat", "utfall" ]
+      },
+      "SakFromKlanke" : {
+        "type" : "object",
+        "properties" : {
+          "enhetsnummer" : {
+            "type" : "string"
+          },
+          "fagsakId" : {
+            "type" : "string"
+          },
+          "fnr" : {
+            "type" : "string"
+          },
+          "nivaa" : {
+            "type" : "string",
+            "enum" : [ "AN", "HTF", "KA", "KI", "RTV", "SFK", "TR", "TK" ]
+          },
+          "sakId" : {
+            "type" : "string"
+          },
+          "sakstype" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ANKE", "KLAGE", "KLAGE_AVREGNING", "KLAGE_CONDICTIO_INDEBITI", "KLAGE_ETTERGIVELSE", "KLAGE_TILBAKEBETALING", "KLAGE_TILBAKEBETALING_SU", "SOEKNAD", "SOEKNAD_ETTERGIVELSE", "STRAFFERETTSLIG_VURDERING", "SOEKNAD_GODKJENNING_Y_SKADE_SYKDOM" ]
+          },
+          "tema" : {
+            "type" : "string"
+          },
+          "typeResultat" : {
+            "type" : "string",
+            "enum" : [ "RESULTAT", "INNSTILLING_1", "INNSTILLING_2" ]
+          },
+          "utfall" : {
+            "type" : "string",
+            "enum" : [ "AVSLAG", "AVSLAG_GODKJENNING", "AVVIST_KLAGE", "ADVARSEL", "DELVIS_GODKJENNING", "DELVIS_INNVILGET", "DELVIS_TILBAKEBETALING", "GODKJENNING", "HENLAGT", "HENLAGT_BORTFALT", "INNVILGET", "IKKE_BEHANDLET", "IKKE_STRAFFBART", "IKKE_TILBAKEBETALING", "HJEMVIST_FOR_NY_BEHANDLING", "POLITIANMELDELSE", "TILBAKEBETALING", "TVANGSGEBYR_FASTHOLDES", "IKKE_BRUK" ]
+          },
+          "vedtaksdato" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "enhetsnummer", "fagsakId", "fnr", "nivaa", "sakId", "tema", "typeResultat", "utfall", "vedtaksdato" ]
+      },
+      "SearchSakerInput" : {
+        "type" : "object",
+        "properties" : {
+          "fnr" : {
+            "type" : "string"
+          },
+          "sakstyper" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ANKE", "KLAGE", "KLAGE_AVREGNING", "KLAGE_CONDICTIO_INDEBITI", "KLAGE_ETTERGIVELSE", "KLAGE_TILBAKEBETALING", "KLAGE_TILBAKEBETALING_SU", "SOEKNAD", "SOEKNAD_ETTERGIVELSE", "STRAFFERETTSLIG_VURDERING", "SOEKNAD_GODKJENNING_Y_SKADE_SYKDOM" ]
+            }
+          }
+        },
+        "required" : [ "fnr", "sakstyper" ]
+      }
+    }
+  }
+}

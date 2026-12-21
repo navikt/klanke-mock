@@ -95,6 +95,16 @@ class OpenApiDocsTest(
         )
     }
 
+    // klanke-openapi.json is a copy of klanke/openapi/klanke-rest.json. Copy it again when the API of Klanke changes.
+    @Test
+    fun `mirrors the REST API of the real Klanke`() {
+        val jsonMapper = JsonMapper.builder().build()
+        val klanke = jsonMapper.readTree(javaClass.getResourceAsStream("/klanke-openapi.json"))
+        val mock = jsonMapper.readTree(get("/v3/api-docs").body())
+
+        assertThat(KlankeContract.mismatches(klanke = klanke, mock = mock)).isEmpty()
+    }
+
     @Test
     fun `swagger ui and its assets are served`() {
         val ui = get("/swagger-ui.html")
