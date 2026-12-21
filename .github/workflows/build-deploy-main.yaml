@@ -1,0 +1,27 @@
+name: Build, deploy dev
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '.github/dependabot.yml'
+  schedule:
+    # Rebuild if the Chainguard base image has changed. Apps sharing an e2e suite (kabal, klang) are 15 min apart.
+    - cron: '0 5 * * 1-5'
+      timezone: 'Europe/Oslo'
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: write
+      id-token: write
+    uses: navikt/klage-workflows/.github/workflows/build-deploy-main.yaml@main
+    with:
+      java-version: '25'
+      e2e-tests: 'none'
+      deploy-to-prod: false
+    secrets: inherit
