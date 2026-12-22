@@ -96,7 +96,7 @@ class MockDataControllerTest {
     fun `POST saker without fnr returns 400 naming the missing field`() {
         postSak("""{"fagsakId": "fagsak1"}""")
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.detail").value(containsString("'fnr'")))
+            .andExpect(jsonPath("$.detail").value(containsString("property fnr")))
 
         verify(exactly = 0) { sakRepository.save(any()) }
     }
@@ -114,7 +114,7 @@ class MockDataControllerTest {
     fun `POST saker without fagsakId returns 400 naming the missing field`() {
         postSak("""{"fnr": "12345678910"}""")
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.detail").value(containsString("'fagsakId'")))
+            .andExpect(jsonPath("$.detail").value(containsString("property fagsakId")))
     }
 
     @Test
@@ -166,7 +166,7 @@ class MockDataControllerTest {
 
         putSak(sakId = "sak1", body = """{"fagsakId": "fagsak1", "fnr": "12345678910"}""")
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.detail").value(containsString("Missing required creator property")))
+            .andExpect(jsonPath("$.detail").value(containsString("property tema")))
 
         verify(exactly = 0) { sakRepository.save(any()) }
     }

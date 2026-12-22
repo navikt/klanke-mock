@@ -50,7 +50,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("com.zaxxer:HikariCP")
     implementation("org.postgresql:postgresql")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("ch.qos.logback:logback-classic")
 
     implementation("io.micrometer:micrometer-registry-prometheus")
