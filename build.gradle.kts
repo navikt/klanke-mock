@@ -8,7 +8,7 @@ val mockkVersion = "1.14.13"
 val testContainersVersion = "2.0.5"
 val logstashVersion = "9.0"
 val logbackSyslog4jVersion = "1.0.0"
-val springDocVersion = "3.3.0"
+val springDocVersion = "3.3.1"
 
 plugins {
     val kotlinVersion = "2.5.0"
